@@ -1,0 +1,19 @@
+{
+  "name": "realestate-3d-twin-viewer",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Interactive Three.js Gaussian-Splatting walkthrough viewer for the Local Pro Real Estate 3D Digital Twin Engine",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173"
+  },
+  "dependencies": {
+    "@mkkellogg/gaussian-splats-3d": "^0.4.7",
+    "three": "^0.166.1"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0"
+  }
+}

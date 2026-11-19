@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>3D Digital Twin Walkthrough</title>
+    <style>
+      :root { --accent:#e8b34b; --panel:rgba(16,18,24,.82); --text:#f2f4f8; }
+      * { box-sizing:border-box; } html,body{margin:0;height:100%;background:#0b0d12;color:var(--text);
+        font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;}
+      #app-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;}
+      .hud{position:fixed;z-index:10;background:var(--panel);border:1px solid rgba(255,255,255,.08);
+        border-radius:12px;backdrop-filter:blur(8px);}
+      #topbar{top:12px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;
+        padding:8px 14px;}
+      #topbar select,#topbar button{background:#1c2029;color:var(--text);border:1px solid #333a49;
+        border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;}
+      #minimap{bottom:14px;left:14px;width:190px;height:150px;padding:6px;}
+      #minimap canvas{width:100%;height:100%;border-radius:8px;background:#101319;}
+      #contact-card{bottom:14px;right:14px;width:250px;padding:14px;}
+      #contact-card h3{margin:0 0 4px;font-size:15px;color:var(--accent);}
+      #contact-card .phone{display:inline-block;margin:8px 0;padding:8px 12px;background:var(--accent);
+        color:#14161c;border-radius:8px;text-decoration:none;font-weight:600;}
+      #contact-card button{width:100%;margin-top:6px;background:#232837;color:var(--text);
+        border:1px solid #3a4152;border-radius:8px;padding:8px;cursor:pointer;}
+      #crosshair{position:fixed;top:50%;left:50%;width:6px;height:6px;margin:-3px;border-radius:50%;
+        background:rgba(255,255,255,.75);z-index:5;pointer-events:none;}
+      #loading{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;
+        justify-content:center;background:#0b0d12;z-index:50;}
+      #loading .bar{width:min(420px,80vw);height:6px;background:#1c2029;border-radius:3px;overflow:hidden;}
+      #loading .bar i{display:block;height:100%;width:0%;background:var(--accent);transition:width .2s;}
+      #modal-root{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+        background:rgba(0,0,0,.6);z-index:60;}
+      #modal-root.open{display:flex;}
+      #joystick-layer{position:fixed;inset:0;z-index:8;display:none;pointer-events:none;}
+      body.touch #joystick-layer{display:block;}
+      .hint{position:fixed;top:64px;left:50%;transform:translateX(-50%);font-size:12px;
+        color:#aab3c5;z-index:6;pointer-events:none;text-align:center;}
+    </style>
+  </head>
+  <body>
+    <canvas id="app-canvas"></canvas>
+
+    <div id="topbar" class="hud">
+      <strong style="color:var(--accent)">◆ DIGITAL TWIN</strong>
+      <select id="scene-select" title="Scene"></select>
+      <select id="room-select" title="Jump to room"></select>
+      <button id="btn-teleport-mode" title="Click floor to walk there">🎯 Teleport</button>
+      <button id="btn-contact">📇 Contact Agent</button>
+    </div>
+    <div class="hint" id="hint">WASD / Arrows move · Mouse look (click to lock) · Wheel zoom · Click floor to glide</div>
+
+    <div id="minimap" class="hud"><canvas id="minimap-canvas" width="178" height="138"></canvas></div>
+
+    <div id="contact-card" class="hud">
+      <h3>Priya Raman · Lux Realty</h3>
+      <div style="font-size:12px;color:#aab3c5">Certified listing specialist</div>
+      <a class="phone" href="tel:+15551234567">📞 +1 (555) 123-4567</a>
+      <button id="btn-lead">Request a viewing</button>
+    </div>
+
+    <div id="joystick-layer"></div>
+    <div id="crosshair"></div>
+
+    <div id="loading">
+      <div style="font-size:18px">Preparing your walkthrough…</div>
+      <div class="bar"><i id="load-bar"></i></div>
+      <div id="load-msg" style="font-size:12px;color:#aab3c5">connecting</div>
+    </div>
+
+    <div id="modal-root"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

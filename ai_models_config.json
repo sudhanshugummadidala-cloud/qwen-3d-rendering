@@ -1,0 +1,77 @@
+{
+  "$schema": "local://schemas/ai_models_config.v1.json",
+  "description": "Weight registry for the Local Pro Real Estate 3D Digital Twin Engine (RTX 5050 / 8GB VRAM budget).",
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 5050 Laptop GPU",
+    "vram_gb": 8,
+    "max_alloc_gb": 7.5,
+    "cuda": "12.1+ (driver 617.42, CUDA 13.4 compatible runtime)"
+  },
+  "models": {
+    "hunyuan3d_2_1": {
+      "role": "High-fidelity 3D mesh engine (furniture / fixtures)",
+      "path": "models/Hunyuan3D-2.1",
+      "size_gb": 13.89,
+      "required": false,
+      "optional_stage": "mesh_bake"
+    },
+    "lgm": {
+      "role": "Large Gaussian Model - single-image splatting fallback",
+      "path": "models/LGM",
+      "size_gb": 4.64,
+      "required": false,
+      "optional_stage": "single_image_preview"
+    },
+    "triposr": {
+      "role": "Fast 0.5s single-image 3D furniture generator",
+      "path": "models/TripoSR",
+      "size_gb": 1.56,
+      "required": false,
+      "optional_stage": "asset_generation"
+    },
+    "hunyuanworld_1": {
+      "role": "360 panorama & skybox inpainter (balcony / window views)",
+      "path": "models/HunyuanWorld-1",
+      "size_gb": 1.45,
+      "required": false,
+      "optional_stage": "skybox"
+    },
+    "sam2": {
+      "role": "Segmentation masks: remove people, tripods, clutter",
+      "path": "models/sam2/sam2_hiera_base_plus.pt",
+      "size_mb": 320,
+      "required": true,
+      "md5": "6ce3a19e98f4c14d364ba52321c7452b",
+      "urls": ["https://dl.fbaipublicfiles.com/segment_anything_2/072824/sam2_hiera_base_plus.pt"]
+    },
+    "lama": {
+      "role": "LaMa inpainting: reflections, sensor dust, wires",
+      "path": "models/lama/big-lama.pt",
+      "size_mb": 200,
+      "required": true,
+      "md5": "0eaca3ebc651f1b0c87a7e88e428f9fb",
+      "urls": ["https://github.com/enesmsahin/simple-lama-inpainting/releases/download/v0.1.0/big-lama.pt"]
+    },
+    "realesrgan_x4plus": {
+      "role": "Upscale low-res / compressed smartphone photos pre-alignment",
+      "path": "models/realesrgan/RealESRGAN_x4plus.pth",
+      "size_mb": 65,
+      "required": true,
+      "md5": "4fa0d28c2b93b47b8df412eb98b6c20b",
+      "urls": ["https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth"]
+    },
+    "superpoint_lightglue": {
+      "role": "Lighting-invariant keypoint matching for unordered photo sets",
+      "path": "models/lightglue/superpoint_lightglue.pth",
+      "source_repo": "https://github.com/cvg/LightGlue",
+      "required": true,
+      "installed_via": "pip package 'lightglue' (weights auto-cached on first use)"
+    }
+  },
+  "pipeline_stages": [
+    "ingest_filter_upscale",
+    "robust_multiview_alignment",
+    "gaussian_splat_training",
+    "spz_web_export"
+  ]
+}
