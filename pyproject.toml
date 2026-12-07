@@ -1,0 +1,71 @@
+[project]
+name = "realestate-3d-twin-engine"
+version = "1.0.0"
+description = "Local-first real estate 3D reconstruction + Gaussian Splatting digital twin walkthrough engine"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Principal 3D CV Engineering" }]
+
+dependencies = [
+    "numpy<2",
+    "opencv-python>=4.9",
+    "pillow",
+    "scipy",
+    "tqdm",
+    "requests",
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "pydantic>=2.6",
+    "rich>=13",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+gpu = [
+    "torch>=2.4",
+    "torchvision>=0.19",
+    "lightglue @ git+https://github.com/cvg/LightGlue.git",
+    "gsplat>=1.4",
+    "spz>=0.4",
+    "pycolmap>=0.6",
+]
+dev = [
+    "pytest>=8",
+    "pytest-cov",
+    "httpx",
+    "ruff>=0.5",
+    "mypy>=1.10",
+]
+
+[project.scripts]
+twinengine = "run:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["engine", "engine.modules", "config", "scripts"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+exclude = [".venv", "viewer", "models", "output", "code/frontend"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B", "UP"]
+ignore = ["E501", "B008", "UP035", "UP006"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+no_implicit_optional = true
+check_untyped_defs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --cov=engine --cov-report=term-missing"
