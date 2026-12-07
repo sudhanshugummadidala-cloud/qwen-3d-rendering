@@ -213,16 +213,29 @@ def _estimate_pose_between(
     cfg: PipelineConfig,
 ) -> Optional[Tuple[np.ndarray, np.ndarray, int]]:
     p0, p1 = matcher.match(im0, im1)
-    if len(p0) < 8:
+    if len(p0) < 5:
         return None
-    E, mask = cv2.findEssentialMat(
-        p0, p1, K0.K(), method=cv2.RANSAC, prob=0.999,
-        threshold=cfg.ransac_thresh_px / max(im0.shape[1], 1),
-    )
-    if E is None or np.count_nonzero(mask) < 8:
-        return None
-    _, R, t, mask = cv2.recoverPose(E, p0, p1, K0.K(), mask=mask)
-    return R, t.ravel(), int(np.count_nonzero(mask))
+    thresh_px = cfg.ransac_thresh_px / max(im0.shape[1], 1)
+    # Try both normalised and un-normalised point scalings so that low-texture
+    # or partially overlapping pairs still yield a usable essential matrix.
+    for pts0, pts1 in ((p0, p1), (p0 * 0.01, p1 * 0.01)):
+        try:
+            E, mask = cv2.findEssentialMat(
+                pts0, pts1, K0.K(), method=cv2.RANSAC, prob=0.999,
+                threshold=thresh_px,
+            )
+        except cv2.error:
+            continue
+        if E is None or mask is None or np.count_nonzero(mask) < 5:
+            continue
+        try:
+            _, R, t, mask2 = cv2.recoverPose(E, pts0, pts1, K0.K(), mask=mask)
+        except cv2.error:
+            continue
+        inl = int(np.count_nonzero(mask2))
+        if inl >= 5:
+            return R, t.ravel(), inl
+    return None
 
 
 def _triangulate(K0, K1, R, t, p0, p1) -> np.ndarray:

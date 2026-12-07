@@ -130,8 +130,11 @@ if _HAVE_TORCH:
         stay inside the 7.5 GB ceiling via image downscaling + chunking.
         """
 
-        def __init__(self, max_pixels: int = 384_000) -> None:  # ~0.39 MP
+        def __init__(self, max_pixels: int = 61_000, max_pairs: int = 4_000_000) -> None:
+            # ~0.06 MP render grid keeps the N*M Mahalanobis tensor bounded so
+            # even CPU-only machines stay far below the 7.5 GB VRAM ceiling.
             self.max_pixels = max_pixels
+            self.max_pairs = max_pairs
 
         def render(
             self,
@@ -155,10 +158,11 @@ if _HAVE_TORCH:
             J[:, 0, 2] = -K[0, 0] * xs[:, 0] / depth**2
             J[:, 1, 1] = K[1, 1] / depth
             J[:, 1, 2] = -K[1, 1] * xs[:, 1] / depth**2
-            Wk = K[:2, :2] @ R[:2, :2]                      # linear approx view rot
+            Wk = torch.matmul(K[:2, :], R)                 # (2,3) linear splat map
             cov3 = model.cov3d()
-            cov2 = Wk @ cov3 @ Wk.transpose(1, 2)
-            cov2 = cov2 + J @ cov3 @ J.transpose(1, 2)
+            # Full EWA projection: cov2 = (Wk + J) cov3 (Wk + J)^T
+            M = Wk[None] + J
+            cov2 = M @ cov3 @ M.transpose(1, 2)
             if mip_filter:  # Mip-Splatting low-pass: add pixel footprint
                 fp = (K[0, 0] + K[1, 1]) * 0.5 / depth
                 cov2[:, 0, 0] += fp.clamp(max=64.0)
@@ -171,15 +175,18 @@ if _HAVE_TORCH:
             op = sigmoid(model.opacity_logit).squeeze(1)
             col = sigmoid(model.sh0 * 0.5 + 0.5)  # DC-only shade
 
-            # Sample pixels on a reduced grid to bound memory.
-            scale = min(1.0, math.sqrt(self.max_pixels / float(W * H)))
+            # Sample pixels on a reduced grid to bound memory.  The N*M splat-
+            # pixel pair tensor is the dominant allocation, so cap it directly.
+            max_pixels = min(self.max_pixels,
+                             max(4_096, self.max_pairs // max(xs.shape[0], 1)))
+            scale = min(1.0, math.sqrt(max_pixels / float(W * H)))
             w2, h2 = max(int(W * scale), 16), max(int(H * scale), 16)
             gy, gx = torch.meshgrid(
                 torch.linspace(0.5, H - 0.5, h2, device=dev),
                 torch.linspace(0.5, W - 0.5, w2, device=dev), indexing="ij")
             P = torch.stack([gx.reshape(-1), gy.reshape(-1)], 1)      # (M,2)
-            d = P[:, None, :] - torch.stack([u, v], 1)[:, None, :]     # (N,M,2)
-            mahal = torch.einsum("nmk,nmkj->nmj", d, inv)
+            d = P[None, :, :] - torch.stack([u, v], 1)[:, None, :]   # (N,M,2)
+            mahal = torch.einsum("nmk,nmkl->nml", d, inv)  # (N,M,2) quadratic form
             e = mahal.diagonal(dim1=1, dim2=2).clamp(min=0)            # (N,M)
             alpha = op[:, None] * torch.exp(-0.5 * e)
             alpha = alpha.masked_fill(depth[:, None] <= 0, 0.0)
